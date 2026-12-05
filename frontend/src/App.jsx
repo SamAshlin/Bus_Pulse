@@ -196,14 +196,27 @@ function getDestinationGuide(destination) {
   };
 }
 
+function getTodayInIST() {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+
+  const values = {};
+
+  for (const part of parts) {
+    if (part.type !== "literal") values[part.type] = part.value;
+  }
+
+  return `${values.year}-${values.month}-${values.day}`;
+}
+
 function App() {
   const [from, setFrom] = useState("Chennai");
   const [to, setTo] = useState("Coimbatore");
-  const [travelDate, setTravelDate] = useState(() => {
-    const today = new Date();
-    const localDate = new Date(today.getTime() - today.getTimezoneOffset() * 60000);
-    return localDate.toISOString().slice(0, 10);
-  });
+  const [travelDate, setTravelDate] = useState(getTodayInIST);
   const [buses, setBuses] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -295,6 +308,11 @@ function App() {
 
     if (!from || !to || !travelDate) {
       setError("Please enter source, destination and date.");
+      return;
+    }
+
+    if (travelDate < getTodayInIST()) {
+      setError("Travel date cannot be in the past.");
       return;
     }
 
@@ -566,7 +584,7 @@ function App() {
               across RedBus, AbhiBus and Goibibo in one place.
             </p>
 
-            <form className="search-card" onSubmit={searchBuses}>
+            <form className="search-card" onSubmit={searchBuses} noValidate>
               <SearchField
                 id="from-city"
                 icon="●"
@@ -630,6 +648,7 @@ function App() {
                   <input
                     type="date"
                     value={travelDate}
+                    min={getTodayInIST()}
                     onChange={(e) => setTravelDate(e.target.value)}
                   />
                 </div>

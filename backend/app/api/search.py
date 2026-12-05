@@ -1,6 +1,7 @@
 import asyncio
 import json
-from datetime import datetime
+from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
@@ -19,6 +20,21 @@ router = APIRouter(
 scraper_manager = ScraperManager()
 
 
+# India has no daylight saving time, so a fixed +05:30 offset is
+# correct when the system has no IANA timezone database (for example,
+# Windows without the optional tzdata package).
+try:
+    INDIA_TIMEZONE = ZoneInfo("Asia/Kolkata")
+except ZoneInfoNotFoundError:
+    INDIA_TIMEZONE = timezone(timedelta(hours=5, minutes=30), name="IST")
+
+
+def current_india_date() -> date:
+    """Return today's date in India, independent of server timezone."""
+
+    return datetime.now(INDIA_TIMEZONE).date()
+
+
 # ================================================================
 # Shared validation
 # ================================================================
@@ -31,10 +47,10 @@ def validate_search_params(
 
     try:
 
-        datetime.strptime(
+        parsed_travel_date = datetime.strptime(
             travel_date,
             "%Y-%m-%d",
-        )
+        ).date()
 
     except ValueError:
 
@@ -44,6 +60,13 @@ def validate_search_params(
                 "travel_date must be in "
                 "YYYY-MM-DD format"
             ),
+        )
+
+    if parsed_travel_date < current_india_date():
+
+        raise HTTPException(
+            status_code=400,
+            detail="Travel date cannot be in the past",
         )
 
     if not from_city.strip():
