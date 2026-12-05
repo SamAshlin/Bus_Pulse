@@ -21,4 +21,11 @@ playwright install --with-deps chromium
 uvicorn app.main:app --reload
 ```
 
-**Note:** For better deployment results, install Playwright using a Docker image with Chromium.
+## Docker Setup
+
+```bash
+docker build -t buspulse-backend ./backend
+docker run -p 8000:8000 buspulse-backend
+```
+
+**Note:** For better deployment results, use a Docker image with Playwright and Chromium installed.
