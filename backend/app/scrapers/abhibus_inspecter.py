@@ -1,5 +1,8 @@
 import asyncio
+
 from playwright.async_api import async_playwright
+
+from app.config import PLAYWRIGHT_HEADLESS
 
 
 ABHIBUS_URL = "https://www.abhibus.com/"
@@ -10,7 +13,7 @@ async def inspect_abhibus():
     async with async_playwright() as p:
 
         browser = await p.chromium.launch(
-            headless=False,
+            headless=PLAYWRIGHT_HEADLESS,
             args=[
                 "--disable-blink-features=AutomationControlled",
                 "--disable-http2",

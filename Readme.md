@@ -23,9 +23,13 @@ uvicorn app.main:app --reload
 
 ## Docker Setup
 
+The backend image is based on the official Playwright Python image, so
+Chromium and its system dependencies are already included.
+
 ```bash
-docker build -t buspulse-backend ./backend
-docker run -p 8000:8000 buspulse-backend
+docker build -f backend/Dockerfile -t buspulse-backend:local ./backend
+docker run --rm --init --shm-size=1g -p 8000:8000 buspulse-backend:local
 ```
 
-**Note:** For better deployment results, use a Docker image with Playwright and Chromium installed.
+See [DOCKER.md](DOCKER.md) for environment variables, Compose, API
+verification, and Playwright troubleshooting.

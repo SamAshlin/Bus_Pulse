@@ -1,0 +1,25 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: buspulse-backend:local
+    init: true
+    # Chromium needs more shared memory than Docker's 64 MB default.
+    shm_size: "1gb"
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    environment:
+      PORT: "8000"
+      PLAYWRIGHT_HEADLESS: "true"
+      # MongoDB is optional. Search logging is best-effort, so the API
+      # still works when this host is unreachable. On Docker Desktop,
+      # host.docker.internal reaches MongoDB running on the host.
+      MONGODB_URI: ${MONGODB_URI:-mongodb://host.docker.internal:27017}
+      DATABASE_NAME: ${DATABASE_NAME:-bus_aggregator}
+      SCRAPER_TIMEOUT_SECONDS: ${SCRAPER_TIMEOUT_SECONDS:-300}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+    extra_hosts:
+      # Makes host.docker.internal resolve on Linux as well.
+      - "host.docker.internal:host-gateway"
+    restart: "no"

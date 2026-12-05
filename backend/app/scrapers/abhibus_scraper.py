@@ -5,6 +5,7 @@ from urllib.parse import quote
 
 from playwright.async_api import async_playwright
 
+from app.config import PLAYWRIGHT_HEADLESS
 from .base_scraper import BaseBusScraper
 
 
@@ -53,7 +54,7 @@ class AbhiBusScraper(BaseBusScraper):
         async with async_playwright() as p:
 
             browser = await p.chromium.launch(
-                headless=False,
+                headless=PLAYWRIGHT_HEADLESS,
                 args=[
                     "--disable-blink-features=AutomationControlled",
                     "--disable-http2",

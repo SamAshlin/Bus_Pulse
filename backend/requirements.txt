@@ -1,6 +1,7 @@
 fastapi
 uvicorn[standard]
-playwright
+# Must match the Playwright Docker image tag (v1.65.3-noble).
+playwright==1.65.3
 pymongo
 python-dotenv
 pydantic

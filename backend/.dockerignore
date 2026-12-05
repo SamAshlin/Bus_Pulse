@@ -1,0 +1,43 @@
+# Build context is backend/.
+
+# Version control and local environment files
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+
+# Python caches and virtual environments
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Logs and temporary/debug output
+*.log
+*.tmp
+*.bak
+*.pid
+redbus_dom_report/
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Docker-related files are not needed inside the image
+Dockerfile
+.dockerignore
+docker-compose*.yml
+DOCKER.md
+
+# Keep application runtime data, including app/data/cities.json.
