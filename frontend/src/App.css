@@ -1265,6 +1265,41 @@ button, input, select { font: inherit; }
   text-align: center;
 }
 
+/* PROGRESSIVE SEARCH STATUS */
+.search-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 22px;
+  margin: 0 0 20px;
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: white;
+}
+.search-progress-head { display: flex; flex-direction: column; gap: 5px; }
+.search-progress-head p { margin: 0; color: #56647a; font-size: 11px; }
+.search-progress-providers { display: flex; flex-wrap: wrap; gap: 8px; }
+.search-progress-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 11px;
+  border: 1px solid #eceff3;
+  border-radius: 999px;
+  background: #fafbfc;
+  color: #56647a;
+  font-size: 10px;
+  font-weight: 700;
+}
+.search-progress-chip small { color: #929aaa; font-weight: 600; }
+.search-progress-chip.completed { border-color: #cfe8d8; background: #f4fbf6; }
+.search-progress-chip.failed { border-color: #f0d1d1; background: #fff7f7; }
+.search-progress-chip.failed small { color: #c44; }
+.search-progress-chip.completed .provider-status,
+.search-progress-chip.failed .provider-status { animation: none; opacity: .6; }
+
 .destination-highlights {
   position: relative;
   min-height: 190px;

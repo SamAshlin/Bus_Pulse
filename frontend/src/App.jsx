@@ -1,5 +1,4 @@
-import { useMemo, useState } from "react";
-import axios from "axios";
+import { useEffect, useMemo, useRef, useState } from "react";
 import "./App.css";
 
 const API_URL = "http://127.0.0.1:8000";
@@ -8,6 +7,14 @@ const PROVIDERS = {
   redbus: { name: "RedBus", className: "redbus" },
   abhibus: { name: "AbhiBus", className: "abhibus" },
   goibibo: { name: "Goibibo", className: "goibibo" },
+};
+
+const PROVIDER_ORDER = ["redbus", "abhibus", "goibibo"];
+
+const INITIAL_PROVIDER_STATUSES = {
+  redbus: "searching",
+  abhibus: "searching",
+  goibibo: "searching",
 };
 
 // Curated destination highlights for common routes. Unknown destinations use a
@@ -163,13 +170,31 @@ function App() {
   const [buses, setBuses] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [searchFinished, setSearchFinished] = useState(false);
+  const [providerStatuses, setProviderStatuses] = useState(
+    INITIAL_PROVIDER_STATUSES
+  );
   const [sortBy, setSortBy] = useState("default");
   const [maxPrice, setMaxPrice] = useState("");
   const [minRating, setMinRating] = useState("");
   const [busType, setBusType] = useState("all");
   const [provider, setProvider] = useState("all");
 
-  const searchBuses = async (event) => {
+  const streamRef = useRef(null);
+  const searchIdRef = useRef(0);
+
+  // Close the active stream if the component unmounts.
+  useEffect(() => {
+    return () => {
+      searchIdRef.current += 1;
+      if (streamRef.current) {
+        streamRef.current.close();
+        streamRef.current = null;
+      }
+    };
+  }, []);
+
+  const searchBuses = (event) => {
     event.preventDefault();
 
     if (!from || !to || !travelDate) {
@@ -182,23 +207,134 @@ function App() {
       return;
     }
 
+    // A new search always closes the previous connection. The
+    // incremented id makes any late event from the old stream a no-op.
+    if (streamRef.current) {
+      streamRef.current.close();
+      streamRef.current = null;
+    }
+
+    const searchId = searchIdRef.current + 1;
+    searchIdRef.current = searchId;
+
     setLoading(true);
     setError("");
     setBuses([]);
+    setSearchFinished(false);
+    setProviderStatuses({ ...INITIAL_PROVIDER_STATUSES });
 
-    try {
-      const response = await axios.get(`${API_URL}/api/search/buses`, {
-        params: { from: from.trim(), to: to.trim(), travel_date: travelDate },
-      });
-      setBuses(response.data.results || []);
-    } catch (err) {
-      console.error(err);
-      setError(
-        err.response?.data?.detail || "Could not connect to the backend."
-      );
-    } finally {
+    const params = new URLSearchParams({
+      from: from.trim(),
+      to: to.trim(),
+      travel_date: travelDate,
+    });
+
+    const stream = new EventSource(
+      `${API_URL}/api/search/buses/stream?${params.toString()}`
+    );
+
+    streamRef.current = stream;
+
+    let settled = false;
+
+    const isCurrentSearch = () => searchIdRef.current === searchId;
+
+    const closeStream = () => {
+      settled = true;
+      stream.close();
+      if (streamRef.current === stream) {
+        streamRef.current = null;
+      }
+    };
+
+    const applyProviderPayload = (rawData) => {
+      let payload;
+
+      try {
+        payload = JSON.parse(rawData);
+      } catch (parseError) {
+        console.error("Invalid provider event payload", parseError);
+        return;
+      }
+
+      const providerKey = (
+        payload.provider_key ||
+        payload.provider ||
+        ""
+      ).toLowerCase();
+
+      if (!providerKey) return;
+
+      setProviderStatuses((previous) => ({
+        ...previous,
+        [providerKey]: payload.status === "error" ? "failed" : "completed",
+      }));
+
+      if (Array.isArray(payload.results) && payload.results.length > 0) {
+        // Append, never replace: earlier providers stay visible.
+        setBuses((previous) => [...previous, ...payload.results]);
+      }
+    };
+
+    stream.addEventListener("provider_started", (streamEvent) => {
+      if (!isCurrentSearch()) return;
+
+      try {
+        const payload = JSON.parse(streamEvent.data);
+        const providerKey = (
+          payload.provider_key ||
+          payload.provider ||
+          ""
+        ).toLowerCase();
+
+        if (!providerKey) return;
+
+        setProviderStatuses((previous) => ({
+          ...previous,
+          [providerKey]: "searching",
+        }));
+      } catch (parseError) {
+        console.error("Invalid start event payload", parseError);
+      }
+    });
+
+    stream.addEventListener("provider_result", (streamEvent) => {
+      if (!isCurrentSearch()) return;
+      applyProviderPayload(streamEvent.data);
+    });
+
+    stream.addEventListener("search_complete", () => {
+      if (!isCurrentSearch()) return;
+
       setLoading(false);
-    }
+      setSearchFinished(true);
+      closeStream();
+    });
+
+    stream.addEventListener("search_error", (streamEvent) => {
+      if (!isCurrentSearch()) return;
+
+      let message = "Bus search failed. Please try again.";
+
+      try {
+        const payload = JSON.parse(streamEvent.data);
+        if (payload.message) message = payload.message;
+      } catch (parseError) {
+        console.error("Invalid error event payload", parseError);
+      }
+
+      closeStream();
+      setLoading(false);
+      setError(message);
+    });
+
+    stream.onerror = () => {
+      if (!isCurrentSearch() || settled) return;
+
+      closeStream();
+      setLoading(false);
+      setError("Lost connection to the live search. Please try again.");
+    };
   };
 
   const filteredAndSortedBuses = useMemo(() => {
@@ -382,7 +518,7 @@ function App() {
 
         <section className="results-section" id="results">
           <div className="results-container">
-            {loading && (
+            {loading && buses.length === 0 && (
               <div className="loading-experience" role="status" aria-live="polite">
                 <div className="loading-panel">
                   <div className="loading-copy">
@@ -423,6 +559,15 @@ function App() {
               </div>
             )}
 
+            {buses.length > 0 && (loading || searchFinished) && (
+              <SearchProgress
+                statuses={providerStatuses}
+                counts={providerCounts}
+                loading={loading}
+                total={buses.length}
+              />
+            )}
+
             {error && !loading && (
               <div className="error-box">
                 <div className="error-icon">!</div>
@@ -433,7 +578,7 @@ function App() {
               </div>
             )}
 
-            {!loading && !error && buses.length > 0 && (
+            {buses.length > 0 && (
               <div className="pulse-summary" aria-label="Bus search summary">
                 <div className="pulse-summary-item">
                   <span>BUS PULSE</span>
@@ -453,7 +598,7 @@ function App() {
               </div>
             )}
 
-            {!loading && !error && buses.length > 0 && (
+            {buses.length > 0 && (
               <div className="results-layout">
                 <aside className="filters">
                   <div className="filters-header">
@@ -555,11 +700,16 @@ function App() {
                 <div className="empty-illustration">
                   <span>→</span><div className="mini-bus">▰</div>
                 </div>
-                <span className="section-kicker">YOUR NEXT JOURNEY</span>
-                <h2>Where are you going?</h2>
+                <span className="section-kicker">
+                  {searchFinished ? "NO RESULTS" : "YOUR NEXT JOURNEY"}
+                </span>
+                <h2>
+                  {searchFinished ? "No buses found for this route" : "Where are you going?"}
+                </h2>
                 <p>
-                  Enter your route above and compare available buses,
-                  prices and ratings from multiple platforms.
+                  {searchFinished
+                    ? "None of the platforms returned buses for this route and date. Try a different date or nearby city."
+                    : "Enter your route above and compare available buses, prices and ratings from multiple platforms."}
                 </p>
               </div>
             )}
@@ -604,6 +754,67 @@ function App() {
           <p>BusPulse — feel the route. compare the fare. catch the best bus.</p>
         </div>
       </footer>
+    </div>
+  );
+}
+
+function SearchProgress({ statuses, counts, loading, total }) {
+  const completedCount = PROVIDER_ORDER.filter(
+    (key) => statuses[key] === "completed"
+  ).length;
+  const failedCount = PROVIDER_ORDER.filter(
+    (key) => statuses[key] === "failed"
+  ).length;
+  const stillSearching = PROVIDER_ORDER.filter(
+    (key) => (statuses[key] || "searching") === "searching"
+  ).map((key) => PROVIDERS[key].name);
+
+  const busWord = total === 1 ? "bus" : "buses";
+  const platformWord = completedCount === 1 ? "platform" : "platforms";
+
+  let message;
+
+  if (loading) {
+    message =
+      stillSearching.length > 0
+        ? `Found ${total} ${busWord} so far. Still searching ${stillSearching.join(", ")}...`
+        : `Found ${total} ${busWord} so far. Finishing up...`;
+  } else {
+    message = `Search complete · ${total} ${busWord} from ${completedCount} ${platformWord}`;
+    if (failedCount > 0) {
+      message += ` · ${failedCount} platform${failedCount === 1 ? "" : "s"} failed`;
+    }
+  }
+
+  return (
+    <div className="search-progress" role="status" aria-live="polite">
+      <div className="search-progress-head">
+        <span className="loading-kicker">
+          <span className="loading-live-dot" />
+          {loading ? "SEARCH IN PROGRESS" : "SEARCH COMPLETE"}
+        </span>
+        <p>{message}</p>
+      </div>
+
+      <div className="search-progress-providers">
+        {PROVIDER_ORDER.map((key) => {
+          const status = statuses[key] || "searching";
+
+          return (
+            <div key={key} className={`search-progress-chip ${status}`}>
+              <i className={`provider-status ${key}-status`} />
+              <span>{PROVIDERS[key].name}</span>
+              <small>
+                {status === "completed"
+                  ? `${counts[key] || 0} found`
+                  : status === "failed"
+                    ? "Failed"
+                    : "Searching…"}
+              </small>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
