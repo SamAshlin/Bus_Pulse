@@ -1,0 +1,47 @@
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+
+# Frontend
+node_modules/
+dist/
+build/
+.next/
+.nuxt/
+.vite/
+
+# DOM reports and debugging files
+redbus_dom_report/
+backend/redbus_dom_report/
+inspect_redbus.py
+redbus_results_debug.html
+redbus_results_full.html
+test.py
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak
