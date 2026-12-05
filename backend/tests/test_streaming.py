@@ -32,14 +32,18 @@ def make_bus(provider, operator, price):
 
 
 class FakeScraper:
-    def __init__(self, name, delay, results=None, error=False):
+    def __init__(self, name, delay, results=None, error=False, exc=None):
         self.name = name
         self.delay = delay
         self.results = results or []
         self.error = error
+        self.exc = exc
 
     async def search(self, from_city, to_city, travel_date):
         await asyncio.sleep(self.delay)
+
+        if self.exc is not None:
+            raise self.exc
 
         if self.error:
             raise RuntimeError(f"{self.name} internal failure detail")
@@ -232,6 +236,59 @@ class StreamingSearchTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(
             {bus["provider"] for bus in buses},
             {"redbus", "abhibus", "goibibo"},
+        )
+
+    async def test_timeout_reported_as_error_distinct_from_empty(self):
+        class PlaywrightTimeoutError(Exception):
+            pass
+
+        PlaywrightTimeoutError.__name__ = "TimeoutError"
+
+        manager = self.build_manager(
+            FakeScraper(
+                "redbus",
+                0.05,
+                exc=PlaywrightTimeoutError("Page.goto: Timeout 60000ms exceeded."),
+            ),
+            FakeScraper(
+                "abhibus",
+                0.02,
+                [make_bus("abhibus", "Abhi One", 600)],
+            ),
+            FakeScraper(
+                "goibibo",
+                0.08,
+                results=[],
+            ),
+        )
+
+        events = await collect(manager)
+        results = {
+            e["data"]["provider"]: e["data"]
+            for e in events
+            if e["event"] == "provider_result"
+        }
+
+        self.assertEqual(results["abhibus"]["status"], "success")
+        self.assertEqual(results["abhibus"]["count"], 1)
+
+        self.assertEqual(results["goibibo"]["status"], "empty")
+        self.assertEqual(results["goibibo"]["count"], 0)
+        self.assertIsNone(results["goibibo"]["error"])
+
+        self.assertEqual(results["redbus"]["status"], "error")
+        self.assertEqual(results["redbus"]["count"], 0)
+        self.assertEqual(results["redbus"]["results"], [])
+        self.assertEqual(results["redbus"]["error"], "Provider search timed out")
+
+        complete = [e for e in events if e["event"] == "search_complete"][0]
+        self.assertEqual(
+            complete["data"],
+            {
+                "total": 1,
+                "providers_completed": 3,
+                "providers_with_results": 1,
+            },
         )
 
 

@@ -162,13 +162,26 @@ class ScraperManager:
             # only receives a safe, provider-specific message.
             print(exc)
 
+            # Playwright raises its own TimeoutError class, which is
+            # not the built-in TimeoutError. Detect it by name so a
+            # scraper timeout is still reported as a failure and never
+            # confused with a successful zero-result search.
+            is_timeout = (
+                isinstance(exc, TimeoutError)
+                or type(exc).__name__ == "TimeoutError"
+            )
+
             return {
                 "provider": provider_key,
                 "provider_name": provider_name,
                 "status": "error",
                 "count": 0,
                 "results": [],
-                "error": "Provider search failed",
+                "error": (
+                    "Provider search timed out"
+                    if is_timeout
+                    else "Provider search failed"
+                ),
             }
 
     # ============================================================

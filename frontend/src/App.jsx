@@ -12,6 +12,11 @@ const PROVIDERS = {
 
 const PROVIDER_ORDER = ["redbus", "abhibus", "goibibo"];
 
+// Keep the initial loading experience on screen while provider results
+// are collected. Results still stream in and are stored immediately;
+// this window only controls their first presentation.
+const INITIAL_RESULT_WINDOW_MS = 10000;
+
 const INITIAL_PROVIDER_STATUSES = {
   redbus: "searching",
   abhibus: "searching",
@@ -222,6 +227,7 @@ function App() {
   const [error, setError] = useState("");
   const [searchFinished, setSearchFinished] = useState(false);
   const [searchTotal, setSearchTotal] = useState(0);
+  const [resultsRevealed, setResultsRevealed] = useState(false);
   const [providerStatuses, setProviderStatuses] = useState(
     INITIAL_PROVIDER_STATUSES
   );
@@ -238,14 +244,19 @@ function App() {
 
   const streamRef = useRef(null);
   const searchIdRef = useRef(0);
+  const revealTimerRef = useRef(null);
 
-  // Close the active stream if the component unmounts.
+  // Close the active stream and clear the reveal timer on unmount.
   useEffect(() => {
     return () => {
       searchIdRef.current += 1;
       if (streamRef.current) {
         streamRef.current.close();
         streamRef.current = null;
+      }
+      if (revealTimerRef.current) {
+        clearTimeout(revealTimerRef.current);
+        revealTimerRef.current = null;
       }
     };
   }, []);
@@ -336,11 +347,17 @@ function App() {
       return;
     }
 
-    // A new search always closes the previous connection. The
-    // incremented id makes any late event from the old stream a no-op.
+    // A new search always closes the previous connection and cancels
+    // the previous reveal timer. The incremented id makes any late
+    // event from the old stream a no-op.
     if (streamRef.current) {
       streamRef.current.close();
       streamRef.current = null;
+    }
+
+    if (revealTimerRef.current) {
+      clearTimeout(revealTimerRef.current);
+      revealTimerRef.current = null;
     }
 
     const searchId = searchIdRef.current + 1;
@@ -351,7 +368,19 @@ function App() {
     setBuses([]);
     setSearchFinished(false);
     setSearchTotal(0);
+    setResultsRevealed(false);
     setProviderStatuses({ ...INITIAL_PROVIDER_STATUSES });
+
+    // Presentation-only window: provider results are still received
+    // and stored immediately, but the first paint waits until either
+    // this timer elapses or the search completes.
+    revealTimerRef.current = setTimeout(() => {
+      revealTimerRef.current = null;
+
+      if (searchIdRef.current === searchId) {
+        setResultsRevealed(true);
+      }
+    }, INITIAL_RESULT_WINDOW_MS);
 
     const params = new URLSearchParams({
       from: sourceCity,
@@ -369,8 +398,16 @@ function App() {
 
     const isCurrentSearch = () => searchIdRef.current === searchId;
 
+    const clearRevealTimer = () => {
+      if (revealTimerRef.current) {
+        clearTimeout(revealTimerRef.current);
+        revealTimerRef.current = null;
+      }
+    };
+
     const closeStream = () => {
       settled = true;
+      clearRevealTimer();
       stream.close();
       if (streamRef.current === stream) {
         streamRef.current = null;
@@ -395,7 +432,11 @@ function App() {
 
       let nextStatus = "completed";
 
-      if (payload.status === "error") {
+      if (
+        payload.status === "error" ||
+        payload.status === "failed" ||
+        payload.status === "timeout"
+      ) {
         nextStatus = "failed";
       } else if (payload.status === "empty" || newResults.length === 0) {
         nextStatus = "empty";
@@ -455,10 +496,25 @@ function App() {
         console.error("Invalid complete event payload", parseError);
       }
 
+      setResultsRevealed(true);
       setLoading(false);
       setSearchFinished(true);
       closeStream();
     });
+
+    const markPendingProvidersFailed = () => {
+      setProviderStatuses((previous) => {
+        const next = { ...previous };
+
+        for (const key of Object.keys(next)) {
+          if (next[key] === "searching") {
+            next[key] = "failed";
+          }
+        }
+
+        return next;
+      });
+    };
 
     stream.addEventListener("search_error", (streamEvent) => {
       if (!isCurrentSearch()) return;
@@ -473,6 +529,8 @@ function App() {
       }
 
       closeStream();
+      markPendingProvidersFailed();
+      setResultsRevealed(true);
       setLoading(false);
       setError(message);
     });
@@ -481,6 +539,10 @@ function App() {
       if (!isCurrentSearch() || settled) return;
 
       closeStream();
+      markPendingProvidersFailed();
+      // Keep any results already received visible even though the
+      // connection failed; do not discard successful providers.
+      setResultsRevealed(true);
       setLoading(false);
       setError("Lost connection to the live search. Please try again.");
     };
@@ -544,6 +606,13 @@ function App() {
   // Prefer the server's final total once search_complete arrives;
   // fall back to the locally appended records while streaming.
   const displayTotal = searchTotal || buses.length;
+  const failedProviderCount = PROVIDER_ORDER.filter(
+    (key) => providerStatuses[key] === "failed"
+  ).length;
+  const allProvidersFailed =
+    searchFinished &&
+    buses.length === 0 &&
+    failedProviderCount === PROVIDER_ORDER.length;
   const lowestFare = buses.reduce((lowest, bus) => {
     const price = Number(bus.price);
     return Number.isFinite(price) && price > 0 ? Math.min(lowest, price) : lowest;
@@ -678,7 +747,7 @@ function App() {
                 </div>
               </div>
 
-              <button className="search-button" type="submit" disabled={loading}>
+              <button className="search-button" type="submit">
                 {loading ? "Searching..." : "Find buses"} <span>→</span>
               </button>
             </form>
@@ -697,7 +766,7 @@ function App() {
 
         <section className="results-section" id="results">
           <div className="results-container">
-            {loading && buses.length === 0 && (
+            {loading && (!resultsRevealed || buses.length === 0) && (
               <div className="loading-experience" role="status" aria-live="polite">
                 <div className="loading-panel">
                   <div className="loading-copy">
@@ -731,14 +800,18 @@ function App() {
                     <span><i className="provider-status abhibus-status" /> AbhiBus</span>
                     <span><i className="provider-status goibibo-status" /> Goibibo</span>
                   </div>
-                  <p className="loading-footnote">This may take a little while while live results are collected.</p>
+                  <p className="loading-footnote">
+                    {displayTotal > 0
+                      ? `${displayTotal} ${displayTotal === 1 ? "bus" : "buses"} received so far. Preparing your results...`
+                      : "This may take a little while while live results are collected."}
+                  </p>
                 </div>
 
                 <DestinationHighlights destination={to} />
               </div>
             )}
 
-            {(buses.length > 0 || searchFinished) && (
+            {resultsRevealed && (loading || searchFinished || buses.length > 0) && (
               <SearchProgress
                 statuses={providerStatuses}
                 counts={providerCounts}
@@ -748,7 +821,7 @@ function App() {
             )}
 
             {error && !loading && (
-              <div className="error-box">
+              <div className="error-box" role="alert">
                 <div className="error-icon">!</div>
                 <div>
                   <h3>Something went wrong</h3>
@@ -757,7 +830,20 @@ function App() {
               </div>
             )}
 
-            {buses.length > 0 && (
+            {!loading && !error && allProvidersFailed && (
+              <div className="error-box" role="alert">
+                <div className="error-icon">!</div>
+                <div>
+                  <h3>All bus platforms failed</h3>
+                  <p>
+                    RedBus, AbhiBus and Goibibo failed or timed out while
+                    searching for this route. Please try again.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {resultsRevealed && buses.length > 0 && (
               <div className="pulse-summary" aria-label="Bus search summary">
                 <div className="pulse-summary-item">
                   <span>BUS PULSE</span>
@@ -777,7 +863,7 @@ function App() {
               </div>
             )}
 
-            {buses.length > 0 && (
+            {resultsRevealed && buses.length > 0 && (
               <div className="results-layout">
                 <aside className="filters">
                   <div className="filters-header">
@@ -874,7 +960,7 @@ function App() {
               </div>
             )}
 
-            {!loading && !error && buses.length === 0 && (
+            {!loading && !error && !allProvidersFailed && buses.length === 0 && (
               <div className="empty-state">
                 <div className="empty-illustration">
                   <span>→</span><div className="mini-bus">▰</div>
@@ -887,7 +973,9 @@ function App() {
                 </h2>
                 <p>
                   {searchFinished
-                    ? "None of the platforms returned buses for this route and date. Try a different date or nearby city."
+                    ? failedProviderCount > 0
+                      ? "Some platforms failed to respond, and the remaining platforms returned no buses for this route and date. Please try again or pick a different date."
+                      : "None of the platforms returned buses for this route and date. Try a different date or nearby city."
                     : "Enter your route above and compare available buses, prices and ratings from multiple platforms."}
                 </p>
               </div>
@@ -959,8 +1047,8 @@ function SearchProgress({ statuses, counts, loading, total }) {
   if (loading) {
     message =
       stillSearching.length > 0
-        ? `Found ${total} ${busWord} so far. Still searching ${stillSearching.join(", ")}...`
-        : `Found ${total} ${busWord} so far. Finishing up...`;
+        ? `${total} ${busWord} found. Still checking ${stillSearching.join(", ")}...`
+        : `${total} ${busWord} found. Finishing up...`;
   } else {
     message = `Search complete · ${total} ${busWord} from ${completedCount} ${platformWord}`;
     if (emptyCount > 0) {
@@ -972,10 +1060,14 @@ function SearchProgress({ statuses, counts, loading, total }) {
   }
 
   return (
-    <div className="search-progress" role="status" aria-live="polite">
+    <div
+      className={`search-progress ${loading ? "searching" : "complete"}`}
+      role="status"
+      aria-live="polite"
+    >
       <div className="search-progress-head">
         <span className="loading-kicker">
-          <span className="loading-live-dot" />
+          {loading && <span className="loading-live-dot" />}
           {loading ? "SEARCH IN PROGRESS" : "SEARCH COMPLETE"}
         </span>
         <p>{message}</p>

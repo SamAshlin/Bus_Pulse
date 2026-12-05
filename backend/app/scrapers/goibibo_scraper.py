@@ -317,7 +317,11 @@ class GoibiboScraper(BaseBusScraper):
                 except Exception:
                     pass
 
-                return []
+                # Propagate the failure so the manager can report this
+                # provider as failed. Returning an empty list here would
+                # make a timeout or crash look like a successful search
+                # that simply found no buses.
+                raise
 
             finally:
 
