@@ -1,204 +1,138 @@
 [
-  {
-    "name": "Chennai",
-    "state": "Tamil Nadu",
-    "aliases": [
-      "Madras"
-    ]
-  },
-  {
-    "name": "Coimbatore",
-    "state": "Tamil Nadu",
-    "aliases": [
-      "Kovai"
-    ]
-  },
-  {
-    "name": "Madurai",
-    "state": "Tamil Nadu",
-    "aliases": []
-  },
-  {
-    "name": "Salem",
-    "state": "Tamil Nadu",
-    "aliases": []
-  },
-  {
-    "name": "Tiruchirappalli",
-    "state": "Tamil Nadu",
-    "aliases": [
-      "Trichy",
-      "Tiruchy"
-    ]
-  },
-  {
-    "name": "Tirunelveli",
-    "state": "Tamil Nadu",
-    "aliases": [
-      "Nellai"
-    ]
-  },
-  {
-    "name": "Thoothukudi",
-    "state": "Tamil Nadu",
-    "aliases": [
-      "Tuticorin"
-    ]
-  },
-  {
-    "name": "Thanjavur",
-    "state": "Tamil Nadu",
-    "aliases": [
-      "Tanjore"
-    ]
-  },
-  {
-    "name": "Erode",
-    "state": "Tamil Nadu",
-    "aliases": []
-  },
-  {
-    "name": "Vellore",
-    "state": "Tamil Nadu",
-    "aliases": []
-  },
-  {
-    "name": "Kanyakumari",
-    "state": "Tamil Nadu",
-    "aliases": [
-      "Cape Comorin"
-    ]
-  },
-  {
-    "name": "Udhagamandalam",
-    "state": "Tamil Nadu",
-    "aliases": [
-      "Ooty"
-    ]
-  },
-  {
-    "name": "Puducherry",
-    "state": "Puducherry",
-    "aliases": [
-      "Pondicherry"
-    ]
-  },
-  {
-    "name": "Bengaluru",
-    "state": "Karnataka",
-    "aliases": [
-      "Bangalore"
-    ]
-  },
-  {
-    "name": "Mysuru",
-    "state": "Karnataka",
-    "aliases": [
-      "Mysore"
-    ]
-  },
-  {
-    "name": "Mangaluru",
-    "state": "Karnataka",
-    "aliases": [
-      "Mangalore"
-    ]
-  },
-  {
-    "name": "Hubballi",
-    "state": "Karnataka",
-    "aliases": [
-      "Hubli"
-    ]
-  },
-  {
-    "name": "Belagavi",
-    "state": "Karnataka",
-    "aliases": [
-      "Belgaum"
-    ]
-  },
-  {
-    "name": "Kochi",
-    "state": "Kerala",
-    "aliases": [
-      "Cochin"
-    ]
-  },
-  {
-    "name": "Thiruvananthapuram",
-    "state": "Kerala",
-    "aliases": [
-      "Trivandrum"
-    ]
-  },
-  {
-    "name": "Kozhikode",
-    "state": "Kerala",
-    "aliases": [
-      "Calicut"
-    ]
-  },
-  {
-    "name": "Thrissur",
-    "state": "Kerala",
-    "aliases": [
-      "Trichur"
-    ]
-  },
-  {
-    "name": "Kollam",
-    "state": "Kerala",
-    "aliases": [
-      "Quilon"
-    ]
-  },
-  {
-    "name": "Visakhapatnam",
-    "state": "Andhra Pradesh",
-    "aliases": [
-      "Vizag"
-    ]
-  },
-  {
-    "name": "Vijayawada",
-    "state": "Andhra Pradesh",
-    "aliases": []
-  },
-  {
-    "name": "Tirupati",
-    "state": "Andhra Pradesh",
-    "aliases": [
-      "Tirupathi"
-    ]
-  },
-  {
-    "name": "Guntur",
-    "state": "Andhra Pradesh",
-    "aliases": []
-  },
-  {
-    "name": "Hyderabad",
-    "state": "Telangana",
-    "aliases": []
-  },
-  {
-    "name": "Warangal",
-    "state": "Telangana",
-    "aliases": []
-  },
-  {
-    "name": "Mumbai",
-    "state": "Maharashtra",
-    "aliases": [
-      "Bombay"
-    ]
-  },
-  {
-    "name": "Kolkata",
-    "state": "West Bengal",
-    "aliases": [
-      "Calcutta"
-    ]
-  }
+  {"name": "Chennai", "state": "Tamil Nadu", "aliases": ["Madras"]},
+  {"name": "Coimbatore", "state": "Tamil Nadu", "aliases": ["Kovai"]},
+  {"name": "Madurai", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Salem", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Tiruchirappalli", "state": "Tamil Nadu", "aliases": ["Trichy", "Tiruchy"]},
+  {"name": "Tirunelveli", "state": "Tamil Nadu", "aliases": ["Nellai"]},
+  {"name": "Thoothukudi", "state": "Tamil Nadu", "aliases": ["Tuticorin"]},
+  {"name": "Thanjavur", "state": "Tamil Nadu", "aliases": ["Tanjore"]},
+  {"name": "Erode", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Vellore", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Kanyakumari", "state": "Tamil Nadu", "aliases": ["Cape Comorin"]},
+  {"name": "Udhagamandalam", "state": "Tamil Nadu", "aliases": ["Ooty"]},
+  {"name": "Ariyalur", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Chengalpattu", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Cuddalore", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Dharmapuri", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Dindigul", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Kallakurichi", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Kancheepuram", "state": "Tamil Nadu", "aliases": ["Kanchipuram"]},
+  {"name": "Karur", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Krishnagiri", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Mayiladuthurai", "state": "Tamil Nadu", "aliases": ["Mayavaram"]},
+  {"name": "Nagapattinam", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Nagercoil", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Namakkal", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Perambalur", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Pudukkottai", "state": "Tamil Nadu", "aliases": ["Pudukottai"]},
+  {"name": "Ramanathapuram", "state": "Tamil Nadu", "aliases": ["Ramnad"]},
+  {"name": "Ranipet", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Sivaganga", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Tenkasi", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Theni", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Tirupathur", "state": "Tamil Nadu", "aliases": ["Tirupattur"]},
+  {"name": "Tiruppur", "state": "Tamil Nadu", "aliases": ["Tirupur"]},
+  {"name": "Tiruvallur", "state": "Tamil Nadu", "aliases": ["Thiruvallur"]},
+  {"name": "Tiruvannamalai", "state": "Tamil Nadu", "aliases": ["Thiruvannamalai"]},
+  {"name": "Tiruvarur", "state": "Tamil Nadu", "aliases": ["Thiruvarur"]},
+  {"name": "Villupuram", "state": "Tamil Nadu", "aliases": ["Viluppuram"]},
+  {"name": "Virudhunagar", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Hosur", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Pollachi", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Mettupalayam", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Coonoor", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Kotagiri", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Gudalur", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Kodaikanal", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Palani", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Oddanchatram", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Periyakulam", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Bodinayakanur", "state": "Tamil Nadu", "aliases": ["Bodi"]},
+  {"name": "Usilampatti", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Tirumangalam", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Kumbakonam", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Pattukkottai", "state": "Tamil Nadu", "aliases": ["Pattukottai"]},
+  {"name": "Mannargudi", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Sirkazhi", "state": "Tamil Nadu", "aliases": ["Sirkali"]},
+  {"name": "Velankanni", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Karaikudi", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Devakottai", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Aranthangi", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Paramakudi", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Rameswaram", "state": "Tamil Nadu", "aliases": ["Rameshwaram"]},
+  {"name": "Aruppukkottai", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Sivakasi", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Rajapalayam", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Srivilliputhur", "state": "Tamil Nadu", "aliases": ["Srivilliputtur"]},
+  {"name": "Kovilpatti", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Tiruchendur", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Ambasamudram", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Marthandam", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Nanguneri", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Chidambaram", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Neyveli", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Panruti", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Virudhachalam", "state": "Tamil Nadu", "aliases": ["Vriddhachalam"]},
+  {"name": "Tindivanam", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Ulundurpet", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Arakkonam", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Tiruttani", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Sriperumbudur", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Tambaram", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Ambur", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Vaniyambadi", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Gudiyatham", "state": "Tamil Nadu", "aliases": ["Gudiyattam"]},
+  {"name": "Arcot", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Walajapet", "state": "Tamil Nadu", "aliases": ["Wallajah"]},
+  {"name": "Arani", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Polur", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Avadi", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Poonamallee", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Attur", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Mettur", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Omalur", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Edappadi", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Rasipuram", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Tiruchengode", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Sankagiri", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Harur", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Palacode", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Denkanikottai", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Thally", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Perundurai", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Bhavani", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Gobichettipalayam", "state": "Tamil Nadu", "aliases": ["Gobi"]},
+  {"name": "Sathyamangalam", "state": "Tamil Nadu", "aliases": ["Sathy"]},
+  {"name": "Avinashi", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Palladam", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Dharapuram", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Udumalaipettai", "state": "Tamil Nadu", "aliases": ["Udumalpet"]},
+  {"name": "Valparai", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Kulithalai", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Manapparai", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Lalgudi", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Musiri", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Thuraiyur", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Jayankondam", "state": "Tamil Nadu", "aliases": []},
+  {"name": "Karaikal", "state": "Puducherry", "aliases": []},
+  {"name": "Puducherry", "state": "Puducherry", "aliases": ["Pondicherry"]},
+  {"name": "Bengaluru", "state": "Karnataka", "aliases": ["Bangalore"]},
+  {"name": "Mysuru", "state": "Karnataka", "aliases": ["Mysore"]},
+  {"name": "Mangaluru", "state": "Karnataka", "aliases": ["Mangalore"]},
+  {"name": "Hubballi", "state": "Karnataka", "aliases": ["Hubli"]},
+  {"name": "Belagavi", "state": "Karnataka", "aliases": ["Belgaum"]},
+  {"name": "Kochi", "state": "Kerala", "aliases": ["Cochin"]},
+  {"name": "Thiruvananthapuram", "state": "Kerala", "aliases": ["Trivandrum"]},
+  {"name": "Kozhikode", "state": "Kerala", "aliases": ["Calicut"]},
+  {"name": "Thrissur", "state": "Kerala", "aliases": ["Trichur"]},
+  {"name": "Kollam", "state": "Kerala", "aliases": ["Quilon"]},
+  {"name": "Visakhapatnam", "state": "Andhra Pradesh", "aliases": ["Vizag"]},
+  {"name": "Vijayawada", "state": "Andhra Pradesh", "aliases": []},
+  {"name": "Tirupati", "state": "Andhra Pradesh", "aliases": ["Tirupathi"]},
+  {"name": "Guntur", "state": "Andhra Pradesh", "aliases": []},
+  {"name": "Hyderabad", "state": "Telangana", "aliases": []},
+  {"name": "Warangal", "state": "Telangana", "aliases": []},
+  {"name": "Mumbai", "state": "Maharashtra", "aliases": ["Bombay"]},
+  {"name": "Kolkata", "state": "West Bengal", "aliases": ["Calcutta"]}
 ]
