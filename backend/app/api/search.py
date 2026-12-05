@@ -1,5 +1,6 @@
 import asyncio
 import json
+from contextlib import aclosing
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -234,10 +235,10 @@ async def stream_buses(
     Progressive bus search using Server-Sent Events.
 
     Events:
-      provider_started -> {"provider_key", "provider"}
-      provider_result  -> {"provider_key", "provider", "status",
-                           "count", "results", "error"}
-      search_complete  -> {"total", "providers_completed"}
+      provider_started -> {"providers": ["redbus", "abhibus", "goibibo"]}
+      provider_result  -> {"provider", "status", "count", "results", "error"}
+      search_complete  -> {"total", "providers_completed",
+                           "providers_with_results"}
       search_error     -> {"message"}
     """
 
@@ -257,37 +258,45 @@ async def stream_buses(
             # Initial comment flushes headers/proxies immediately.
             yield ": connected\n\n"
 
-            async for event in scraper_manager.stream_search(
-                from_city=clean_from,
-                to_city=clean_to,
-                travel_date=travel_date,
-            ):
-
-                event_name = event["event"]
-                event_data = event["data"]
-
-                if event_name == "provider_result":
-                    total_results += event_data.get(
-                        "count", 0
-                    )
-
-                if event_name == "search_complete":
-                    search_finished = True
-                    total_results = event_data.get(
-                        "total", total_results
-                    )
-
-                if await request.is_disconnected():
-                    print(
-                        "[SSE] Client disconnected, "
-                        "stopping stream"
-                    )
-                    break
-
-                yield format_sse_event(
-                    event_name,
-                    event_data,
+            # aclosing() guarantees the manager generator is closed
+            # (and its task-cancellation finally runs) when the
+            # client disconnects, the stream errors, or the iterator
+            # is otherwise abandoned early.
+            async with aclosing(
+                scraper_manager.stream_search(
+                    from_city=clean_from,
+                    to_city=clean_to,
+                    travel_date=travel_date,
                 )
+            ) as event_stream:
+
+                async for event in event_stream:
+
+                    event_name = event["event"]
+                    event_data = event["data"]
+
+                    if event_name == "provider_result":
+                        total_results += event_data.get(
+                            "count", 0
+                        )
+
+                    if event_name == "search_complete":
+                        search_finished = True
+                        total_results = event_data.get(
+                            "total", total_results
+                        )
+
+                    if await request.is_disconnected():
+                        print(
+                            "[SSE] Client disconnected, "
+                            "stopping stream"
+                        )
+                        break
+
+                    yield format_sse_event(
+                        event_name,
+                        event_data,
+                    )
 
         except asyncio.CancelledError:
 
@@ -338,7 +347,7 @@ async def stream_buses(
         event_generator(),
         media_type="text/event-stream",
         headers={
-            "Cache-Control": "no-cache, no-transform",
+            "Cache-Control": "no-cache",
             "Connection": "keep-alive",
             "X-Accel-Buffering": "no",
         },

@@ -1344,9 +1344,12 @@ button, input, select { font: inherit; }
 }
 .search-progress-chip small { color: #929aaa; font-weight: 600; }
 .search-progress-chip.completed { border-color: #cfe8d8; background: #f4fbf6; }
+.search-progress-chip.empty { border-color: #e3e7ee; background: #f7f8fa; }
+.search-progress-chip.empty small { color: #7c8796; }
 .search-progress-chip.failed { border-color: #f0d1d1; background: #fff7f7; }
 .search-progress-chip.failed small { color: #c44; }
 .search-progress-chip.completed .provider-status,
+.search-progress-chip.empty .provider-status,
 .search-progress-chip.failed .provider-status { animation: none; opacity: .6; }
 
 .destination-highlights {

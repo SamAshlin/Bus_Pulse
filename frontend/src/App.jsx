@@ -221,6 +221,7 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [searchFinished, setSearchFinished] = useState(false);
+  const [searchTotal, setSearchTotal] = useState(0);
   const [providerStatuses, setProviderStatuses] = useState(
     INITIAL_PROVIDER_STATUSES
   );
@@ -349,6 +350,7 @@ function App() {
     setError("");
     setBuses([]);
     setSearchFinished(false);
+    setSearchTotal(0);
     setProviderStatuses({ ...INITIAL_PROVIDER_STATUSES });
 
     const params = new URLSearchParams({
@@ -385,22 +387,28 @@ function App() {
         return;
       }
 
-      const providerKey = (
-        payload.provider_key ||
-        payload.provider ||
-        ""
-      ).toLowerCase();
+      const providerKey = String(payload.provider || "").toLowerCase();
 
       if (!providerKey) return;
 
+      const newResults = Array.isArray(payload.results) ? payload.results : [];
+
+      let nextStatus = "completed";
+
+      if (payload.status === "error") {
+        nextStatus = "failed";
+      } else if (payload.status === "empty" || newResults.length === 0) {
+        nextStatus = "empty";
+      }
+
       setProviderStatuses((previous) => ({
         ...previous,
-        [providerKey]: payload.status === "error" ? "failed" : "completed",
+        [providerKey]: nextStatus,
       }));
 
-      if (Array.isArray(payload.results) && payload.results.length > 0) {
+      if (newResults.length > 0) {
         // Append, never replace: earlier providers stay visible.
-        setBuses((previous) => [...previous, ...payload.results]);
+        setBuses((previous) => [...previous, ...newResults]);
       }
     };
 
@@ -409,18 +417,21 @@ function App() {
 
       try {
         const payload = JSON.parse(streamEvent.data);
-        const providerKey = (
-          payload.provider_key ||
-          payload.provider ||
-          ""
-        ).toLowerCase();
+        const startedProviders = Array.isArray(payload.providers)
+          ? payload.providers.filter(Boolean).map((key) => String(key).toLowerCase())
+          : [];
 
-        if (!providerKey) return;
+        if (startedProviders.length === 0) return;
 
-        setProviderStatuses((previous) => ({
-          ...previous,
-          [providerKey]: "searching",
-        }));
+        setProviderStatuses((previous) => {
+          const next = { ...previous };
+
+          for (const providerKey of startedProviders) {
+            next[providerKey] = "searching";
+          }
+
+          return next;
+        });
       } catch (parseError) {
         console.error("Invalid start event payload", parseError);
       }
@@ -431,8 +442,18 @@ function App() {
       applyProviderPayload(streamEvent.data);
     });
 
-    stream.addEventListener("search_complete", () => {
+    stream.addEventListener("search_complete", (streamEvent) => {
       if (!isCurrentSearch()) return;
+
+      try {
+        const payload = JSON.parse(streamEvent.data);
+
+        if (Number.isFinite(payload.total)) {
+          setSearchTotal(payload.total);
+        }
+      } catch (parseError) {
+        console.error("Invalid complete event payload", parseError);
+      }
 
       setLoading(false);
       setSearchFinished(true);
@@ -520,6 +541,9 @@ function App() {
   const providersFound = Object.keys(providerCounts).filter(
     (key) => providerCounts[key] > 0 && key !== "unknown"
   ).length;
+  // Prefer the server's final total once search_complete arrives;
+  // fall back to the locally appended records while streaming.
+  const displayTotal = searchTotal || buses.length;
   const lowestFare = buses.reduce((lowest, bus) => {
     const price = Number(bus.price);
     return Number.isFinite(price) && price > 0 ? Math.min(lowest, price) : lowest;
@@ -714,12 +738,12 @@ function App() {
               </div>
             )}
 
-            {buses.length > 0 && (loading || searchFinished) && (
+            {(buses.length > 0 || searchFinished) && (
               <SearchProgress
                 statuses={providerStatuses}
                 counts={providerCounts}
                 loading={loading}
-                total={buses.length}
+                total={displayTotal}
               />
             )}
 
@@ -737,7 +761,7 @@ function App() {
               <div className="pulse-summary" aria-label="Bus search summary">
                 <div className="pulse-summary-item">
                   <span>BUS PULSE</span>
-                  <strong>{buses.length}</strong>
+                  <strong>{displayTotal}</strong>
                   <small>available options</small>
                 </div>
                 <div className="pulse-summary-item">
@@ -920,6 +944,9 @@ function SearchProgress({ statuses, counts, loading, total }) {
   const failedCount = PROVIDER_ORDER.filter(
     (key) => statuses[key] === "failed"
   ).length;
+  const emptyCount = PROVIDER_ORDER.filter(
+    (key) => statuses[key] === "empty"
+  ).length;
   const stillSearching = PROVIDER_ORDER.filter(
     (key) => (statuses[key] || "searching") === "searching"
   ).map((key) => PROVIDERS[key].name);
@@ -936,6 +963,9 @@ function SearchProgress({ statuses, counts, loading, total }) {
         : `Found ${total} ${busWord} so far. Finishing up...`;
   } else {
     message = `Search complete · ${total} ${busWord} from ${completedCount} ${platformWord}`;
+    if (emptyCount > 0) {
+      message += ` · ${emptyCount} returned no results`;
+    }
     if (failedCount > 0) {
       message += ` · ${failedCount} platform${failedCount === 1 ? "" : "s"} failed`;
     }
@@ -962,9 +992,11 @@ function SearchProgress({ statuses, counts, loading, total }) {
               <small>
                 {status === "completed"
                   ? `${counts[key] || 0} found`
-                  : status === "failed"
-                    ? "Failed"
-                    : "Searching…"}
+                  : status === "empty"
+                    ? "Empty"
+                    : status === "failed"
+                      ? "Failed"
+                      : "Searching…"}
               </small>
             </div>
           );

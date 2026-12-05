@@ -125,10 +125,13 @@ class ScraperManager:
             if not isinstance(results, list):
                 results = []
 
+            count = len(results)
+
             return {
-                "provider_key": provider_key,
-                "provider": provider_name,
-                "status": "success",
+                "provider": provider_key,
+                "provider_name": provider_name,
+                "status": "success" if count else "empty",
+                "count": count,
                 "results": results,
                 "error": None,
             }
@@ -141,11 +144,12 @@ class ScraperManager:
             )
 
             return {
-                "provider_key": provider_key,
-                "provider": provider_name,
+                "provider": provider_key,
+                "provider_name": provider_name,
                 "status": "error",
+                "count": 0,
                 "results": [],
-                "error": "Scraping timed out",
+                "error": "Provider search timed out",
             }
 
         except Exception as exc:
@@ -154,14 +158,17 @@ class ScraperManager:
                 f"\n[Manager] {provider_name} failed:"
             )
 
+            # Internal details stay in the server log. The frontend
+            # only receives a safe, provider-specific message.
             print(exc)
 
             return {
-                "provider_key": provider_key,
-                "provider": provider_name,
+                "provider": provider_key,
+                "provider_name": provider_name,
                 "status": "error",
+                "count": 0,
                 "results": [],
-                "error": "Scraping failed",
+                "error": "Provider search failed",
             }
 
     # ============================================================
@@ -196,45 +203,62 @@ class ScraperManager:
 
         providers = self.get_providers()
 
+        provider_keys = [
+            provider_key
+            for provider_key, _, _ in providers
+        ]
+
         # ========================================================
         # Start every provider concurrently
+        #
+        # Each task is wrapped by _run_provider(), which converts
+        # a failure into a structured result. This keeps one
+        # failing provider from interrupting the others.
         # ========================================================
 
         tasks = []
 
-        for provider_key, provider_name, scraper in providers:
+        # Everything that can yield lives inside the try block, so a
+        # client disconnect at any yield (including the very first
+        # one) still runs the cleanup below and cancels pending tasks.
 
-            print(f"[Manager] Running {provider_name}...")
+        try:
 
-            tasks.append(
-                asyncio.create_task(
-                    self._run_provider(
-                        provider_key,
-                        provider_name,
-                        scraper,
-                        from_city,
-                        to_city,
-                        travel_date,
+            for provider_key, provider_name, scraper in providers:
+
+                print(f"[Manager] Running {provider_name}...")
+
+                tasks.append(
+                    asyncio.create_task(
+                        self._run_provider(
+                            provider_key,
+                            provider_name,
+                            scraper,
+                            from_city,
+                            to_city,
+                            travel_date,
+                        )
                     )
                 )
-            )
 
-        # Let the frontend know which providers are in progress.
-
-        for provider_key, provider_name, _ in providers:
+            # Let the frontend know that all providers are in progress.
+            # This is a single event so the frontend can show every
+            # provider as "searching" before any of them finishes.
 
             yield {
                 "event": "provider_started",
                 "data": {
-                    "provider_key": provider_key,
-                    "provider": provider_name,
+                    "providers": provider_keys,
                 },
             }
 
-        total_results = 0
-        providers_completed = 0
+            total_results = 0
+            providers_completed = 0
+            providers_with_results = 0
 
-        try:
+            # asyncio.as_completed() yields each task as soon as it
+            # finishes, so provider results are streamed in completion
+            # order rather than provider order.
 
             for finished in asyncio.as_completed(tasks):
 
@@ -243,6 +267,9 @@ class ScraperManager:
                 providers_completed += 1
 
                 provider_results = outcome["results"]
+
+                if provider_results:
+                    providers_with_results += 1
 
                 total_results += len(provider_results)
 
@@ -255,10 +282,9 @@ class ScraperManager:
                 yield {
                     "event": "provider_result",
                     "data": {
-                        "provider_key": outcome["provider_key"],
                         "provider": outcome["provider"],
                         "status": outcome["status"],
-                        "count": len(provider_results),
+                        "count": outcome["count"],
                         "results": provider_results,
                         "error": outcome["error"],
                     },
@@ -281,15 +307,18 @@ class ScraperManager:
                 "data": {
                     "total": total_results,
                     "providers_completed": providers_completed,
+                    "providers_with_results": providers_with_results,
                 },
             }
 
         finally:
 
             # Client disconnected or the stream was cancelled:
-            # stop any provider tasks that are still pending.
-            # The scrapers themselves close their browsers in a
-            # finally block once their work finishes.
+            # request cancellation of any provider task that is still
+            # pending. Note: cancelling the asyncio wrapper does NOT
+            # forcibly stop work already running inside
+            # asyncio.to_thread; each scraper still closes its browser
+            # in its own finally block when its run completes.
 
             for task in tasks:
 
