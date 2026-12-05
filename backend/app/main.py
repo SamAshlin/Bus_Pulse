@@ -2,6 +2,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.cities import router as cities_router
 from app.api.search import router as search_router
 
 
@@ -32,6 +33,7 @@ app.add_middleware(
 # Routes
 # ---------------------------------------------
 
+app.include_router(cities_router)
 app.include_router(search_router)
 
 

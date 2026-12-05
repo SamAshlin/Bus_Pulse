@@ -1,0 +1,204 @@
+[
+  {
+    "name": "Chennai",
+    "state": "Tamil Nadu",
+    "aliases": [
+      "Madras"
+    ]
+  },
+  {
+    "name": "Coimbatore",
+    "state": "Tamil Nadu",
+    "aliases": [
+      "Kovai"
+    ]
+  },
+  {
+    "name": "Madurai",
+    "state": "Tamil Nadu",
+    "aliases": []
+  },
+  {
+    "name": "Salem",
+    "state": "Tamil Nadu",
+    "aliases": []
+  },
+  {
+    "name": "Tiruchirappalli",
+    "state": "Tamil Nadu",
+    "aliases": [
+      "Trichy",
+      "Tiruchy"
+    ]
+  },
+  {
+    "name": "Tirunelveli",
+    "state": "Tamil Nadu",
+    "aliases": [
+      "Nellai"
+    ]
+  },
+  {
+    "name": "Thoothukudi",
+    "state": "Tamil Nadu",
+    "aliases": [
+      "Tuticorin"
+    ]
+  },
+  {
+    "name": "Thanjavur",
+    "state": "Tamil Nadu",
+    "aliases": [
+      "Tanjore"
+    ]
+  },
+  {
+    "name": "Erode",
+    "state": "Tamil Nadu",
+    "aliases": []
+  },
+  {
+    "name": "Vellore",
+    "state": "Tamil Nadu",
+    "aliases": []
+  },
+  {
+    "name": "Kanyakumari",
+    "state": "Tamil Nadu",
+    "aliases": [
+      "Cape Comorin"
+    ]
+  },
+  {
+    "name": "Udhagamandalam",
+    "state": "Tamil Nadu",
+    "aliases": [
+      "Ooty"
+    ]
+  },
+  {
+    "name": "Puducherry",
+    "state": "Puducherry",
+    "aliases": [
+      "Pondicherry"
+    ]
+  },
+  {
+    "name": "Bengaluru",
+    "state": "Karnataka",
+    "aliases": [
+      "Bangalore"
+    ]
+  },
+  {
+    "name": "Mysuru",
+    "state": "Karnataka",
+    "aliases": [
+      "Mysore"
+    ]
+  },
+  {
+    "name": "Mangaluru",
+    "state": "Karnataka",
+    "aliases": [
+      "Mangalore"
+    ]
+  },
+  {
+    "name": "Hubballi",
+    "state": "Karnataka",
+    "aliases": [
+      "Hubli"
+    ]
+  },
+  {
+    "name": "Belagavi",
+    "state": "Karnataka",
+    "aliases": [
+      "Belgaum"
+    ]
+  },
+  {
+    "name": "Kochi",
+    "state": "Kerala",
+    "aliases": [
+      "Cochin"
+    ]
+  },
+  {
+    "name": "Thiruvananthapuram",
+    "state": "Kerala",
+    "aliases": [
+      "Trivandrum"
+    ]
+  },
+  {
+    "name": "Kozhikode",
+    "state": "Kerala",
+    "aliases": [
+      "Calicut"
+    ]
+  },
+  {
+    "name": "Thrissur",
+    "state": "Kerala",
+    "aliases": [
+      "Trichur"
+    ]
+  },
+  {
+    "name": "Kollam",
+    "state": "Kerala",
+    "aliases": [
+      "Quilon"
+    ]
+  },
+  {
+    "name": "Visakhapatnam",
+    "state": "Andhra Pradesh",
+    "aliases": [
+      "Vizag"
+    ]
+  },
+  {
+    "name": "Vijayawada",
+    "state": "Andhra Pradesh",
+    "aliases": []
+  },
+  {
+    "name": "Tirupati",
+    "state": "Andhra Pradesh",
+    "aliases": [
+      "Tirupathi"
+    ]
+  },
+  {
+    "name": "Guntur",
+    "state": "Andhra Pradesh",
+    "aliases": []
+  },
+  {
+    "name": "Hyderabad",
+    "state": "Telangana",
+    "aliases": []
+  },
+  {
+    "name": "Warangal",
+    "state": "Telangana",
+    "aliases": []
+  },
+  {
+    "name": "Mumbai",
+    "state": "Maharashtra",
+    "aliases": [
+      "Bombay"
+    ]
+  },
+  {
+    "name": "Kolkata",
+    "state": "West Bengal",
+    "aliases": [
+      "Calcutta"
+    ]
+  }
+]

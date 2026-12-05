@@ -2,6 +2,8 @@
 
 - [ ] Docker setup for Playwright and Chromium
 - [ ] Complete city coverage
+- [ ] Add filters.. eg: Time based filters, bus based filters before s to reduce api callsarch.
+- [ ] Mobile UI Support
 - [ ] UI Cleaning
 - [ ] Redis Implementation
 - [ ] TNSTC support

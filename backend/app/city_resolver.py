@@ -1,4 +1,23 @@
-import re
+from app.city_catalogue import (
+    find_city,
+    get_supported_cities,
+    normalize_city_name,
+)
+
+
+def _build_alias_map():
+    """Keep the historical normalized-name -> candidates mapping."""
+
+    aliases = {}
+
+    for city in get_supported_cities():
+
+        names = [city["name"], *city.get("aliases", [])]
+
+        for term in names:
+            aliases[normalize_city_name(term)] = names
+
+    return aliases
 
 
 class CityResolver:
@@ -7,91 +26,42 @@ class CityResolver:
     #
     # This is not used to replace the user's displayed city.
     # It only gives provider scrapers additional search candidates.
-    CITY_ALIASES = {
-        "tuticorin": [
-            "Tuticorin",
-            "Thoothukudi",
-        ],
 
-        "thoothukudi": [
-            "Thoothukudi",
-            "Tuticorin",
-        ],
-
-        "bombay": [
-            "Bombay",
-            "Mumbai",
-        ],
-
-        "mumbai": [
-            "Mumbai",
-            "Bombay",
-        ],
-
-        "calcutta": [
-            "Calcutta",
-            "Kolkata",
-        ],
-
-        "kolkata": [
-            "Kolkata",
-            "Calcutta",
-        ],
-
-        "madras": [
-            "Madras",
-            "Chennai",
-        ],
-
-        "chennai": [
-            "Chennai",
-            "Madras",
-        ],
-
-        "bengaluru": [
-            "Bengaluru",
-            "Bangalore",
-        ],
-
-        "bangalore": [
-            "Bangalore",
-            "Bengaluru",
-        ],
-    }
+    CITY_ALIASES = _build_alias_map()
 
     @staticmethod
     def normalize(value: str) -> str:
 
-        if not value:
-            return ""
-
-        value = str(value).strip().lower()
-
-        value = re.sub(
-            r"\s+",
-            " ",
-            value,
-        )
-
-        return value
+        return normalize_city_name(value)
 
     @classmethod
     def candidates(cls, city: str):
 
-        normalized = cls.normalize(city)
-
         candidates = []
 
+        stripped = str(city).strip() if city else ""
+
         # Always try exactly what the user typed first.
-        candidates.append(city.strip())
+        if stripped:
+            candidates.append(stripped)
 
         # Then provider-friendly aliases.
         for alias in cls.CITY_ALIASES.get(
-            normalized,
+            cls.normalize(city),
             [],
         ):
 
-            if alias not in candidates:
+            if alias.casefold() not in {
+                item.casefold() for item in candidates
+            }:
                 candidates.append(alias)
 
         return candidates
+
+    @classmethod
+    def canonical_name(cls, city: str):
+        """Return the canonical city name, or None if unsupported."""
+
+        entry = find_city(city)
+
+        return entry["name"] if entry else None

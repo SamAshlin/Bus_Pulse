@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import "./App.css";
 
 const API_URL = "http://127.0.0.1:8000";
@@ -16,6 +17,42 @@ const INITIAL_PROVIDER_STATUSES = {
   abhibus: "searching",
   goibibo: "searching",
 };
+
+function normalizeCity(value) {
+  return String(value || "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, " ");
+}
+
+function cityMatchScore(city, query) {
+  const name = normalizeCity(city.name);
+  const aliases = (city.aliases || []).map(normalizeCity);
+
+  if (name === query) return 0;
+  if (name.startsWith(query)) return 1;
+  if (aliases.some((alias) => alias.startsWith(query))) return 2;
+  if (name.includes(query)) return 3;
+  if (aliases.some((alias) => alias.includes(query))) return 4;
+
+  return -1;
+}
+
+function filterCities(cities, query) {
+  const normalized = normalizeCity(query);
+
+  if (!normalized) return [];
+
+  return cities
+    .map((city) => ({ city, score: cityMatchScore(city, normalized) }))
+    .filter((entry) => entry.score >= 0)
+    .sort(
+      (a, b) =>
+        a.score - b.score || a.city.name.localeCompare(b.city.name)
+    )
+    .slice(0, 8)
+    .map((entry) => entry.city);
+}
 
 // Curated destination highlights for common routes. Unknown destinations use a
 
@@ -179,6 +216,11 @@ function App() {
   const [minRating, setMinRating] = useState("");
   const [busType, setBusType] = useState("all");
   const [provider, setProvider] = useState("all");
+  const [cities, setCities] = useState([]);
+  const [citiesLoading, setCitiesLoading] = useState(true);
+  const [citiesError, setCitiesError] = useState("");
+  const [fromCity, setFromCity] = useState("Chennai");
+  const [toCity, setToCity] = useState("Coimbatore");
 
   const streamRef = useRef(null);
   const searchIdRef = useRef(0);
@@ -194,6 +236,60 @@ function App() {
     };
   }, []);
 
+  // Load the single supported-city catalogue from the backend.
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+
+    fetch(`${API_URL}/api/cities`, {
+      signal: controller.signal,
+      cache: "no-store",
+    })
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(`City catalogue request failed: ${response.status}`);
+        }
+        return response.json();
+      })
+      .then((data) => {
+        if (!active) return;
+        const list = Array.isArray(data.cities) ? data.cities : [];
+        setCities(list);
+        setCitiesError("");
+
+        // Keep the default selections only while they still exist in
+        // the catalogue served by the backend.
+        const supportedNames = new Set(
+          list.map((city) => normalizeCity(city.name))
+        );
+        setFromCity((previous) =>
+          previous && supportedNames.has(normalizeCity(previous))
+            ? previous
+            : ""
+        );
+        setToCity((previous) =>
+          previous && supportedNames.has(normalizeCity(previous))
+            ? previous
+            : ""
+        );
+      })
+      .catch((fetchError) => {
+        if (!active || fetchError.name === "AbortError") return;
+        console.error("Could not load supported cities", fetchError);
+        setCitiesError(
+          "Could not load supported cities. Please refresh and try again."
+        );
+      })
+      .finally(() => {
+        if (active) setCitiesLoading(false);
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, []);
+
   const searchBuses = (event) => {
     event.preventDefault();
 
@@ -202,7 +298,21 @@ function App() {
       return;
     }
 
-    if (from.trim().toLowerCase() === to.trim().toLowerCase()) {
+    const sourceCity =
+      fromCity && normalizeCity(from) === normalizeCity(fromCity)
+        ? fromCity
+        : "";
+    const destinationCity =
+      toCity && normalizeCity(to) === normalizeCity(toCity) ? toCity : "";
+
+    if (!sourceCity || !destinationCity) {
+      setError(
+        "Please select both source and destination cities from the suggestions."
+      );
+      return;
+    }
+
+    if (normalizeCity(sourceCity) === normalizeCity(destinationCity)) {
       setError("Source and destination cannot be the same.");
       return;
     }
@@ -224,8 +334,8 @@ function App() {
     setProviderStatuses({ ...INITIAL_PROVIDER_STATUSES });
 
     const params = new URLSearchParams({
-      from: from.trim(),
-      to: to.trim(),
+      from: sourceCity,
+      to: destinationCity,
       travel_date: travelDate,
     });
 
@@ -458,11 +568,22 @@ function App() {
 
             <form className="search-card" onSubmit={searchBuses}>
               <SearchField
+                id="from-city"
                 icon="●"
                 label="FROM"
                 value={from}
-                onChange={setFrom}
+                onInputChange={(value) => {
+                  setFrom(value);
+                  setFromCity("");
+                }}
+                onSelect={(city) => {
+                  setFrom(city.name);
+                  setFromCity(city.name);
+                }}
                 placeholder="Departure city"
+                cities={cities}
+                citiesLoading={citiesLoading}
+                citiesError={citiesError}
               />
 
               <button
@@ -472,6 +593,10 @@ function App() {
                   const temp = from;
                   setFrom(to);
                   setTo(temp);
+
+                  const tempCity = fromCity;
+                  setFromCity(toCity);
+                  setToCity(tempCity);
                 }}
                 aria-label="Swap cities"
               >
@@ -479,11 +604,22 @@ function App() {
               </button>
 
               <SearchField
+                id="to-city"
                 icon="●"
                 label="TO"
                 value={to}
-                onChange={setTo}
+                onInputChange={(value) => {
+                  setTo(value);
+                  setToCity("");
+                }}
+                onSelect={(city) => {
+                  setTo(city.name);
+                  setToCity(city.name);
+                }}
                 placeholder="Destination city"
+                cities={cities}
+                citiesLoading={citiesLoading}
+                citiesError={citiesError}
                 destination
               />
 
@@ -844,18 +980,247 @@ function DestinationHighlights({ destination }) {
   );
 }
 
-function SearchField({ icon, label, value, onChange, placeholder, destination }) {
+function HighlightMatch({ text, query }) {
+  const normalizedQuery = query.trim().toLowerCase();
+  const index = normalizedQuery
+    ? text.toLowerCase().indexOf(normalizedQuery)
+    : -1;
+
+  if (index === -1) return text;
+
   return (
-    <div className="search-field">
+    <>
+      {text.slice(0, index)}
+      <mark>{text.slice(index, index + normalizedQuery.length)}</mark>
+      {text.slice(index + normalizedQuery.length)}
+    </>
+  );
+}
+
+function SearchField({
+  id,
+  icon,
+  label,
+  value,
+  onInputChange,
+  onSelect,
+  placeholder,
+  destination,
+  cities,
+  citiesLoading,
+  citiesError,
+}) {
+  const wrapperRef = useRef(null);
+  const inputRef = useRef(null);
+  const dropdownRef = useRef(null);
+  const [open, setOpen] = useState(false);
+  const [highlighted, setHighlighted] = useState(-1);
+  const [dropdownStyle, setDropdownStyle] = useState(null);
+
+  const listboxId = `${id}-suggestions`;
+  const matches = useMemo(() => filterCities(cities, value), [cities, value]);
+  const showDropdown = open && value.trim().length > 0;
+  const activeIndex =
+    matches.length === 0
+      ? -1
+      : highlighted >= 0 && highlighted < matches.length
+        ? highlighted
+        : 0;
+
+  const openDropdown = () => {
+    if (wrapperRef.current) {
+      const rect = wrapperRef.current.getBoundingClientRect();
+
+      setDropdownStyle({
+        top: rect.bottom + 6,
+        left: rect.left,
+        width: rect.width,
+      });
+    }
+
+    setOpen(true);
+  };
+
+  useEffect(() => {
+    if (!showDropdown) return undefined;
+
+    const reposition = () => {
+      if (!wrapperRef.current) return;
+
+      const rect = wrapperRef.current.getBoundingClientRect();
+
+      setDropdownStyle({
+        top: rect.bottom + 6,
+        left: rect.left,
+        width: rect.width,
+      });
+    };
+
+    const handleOutsidePointer = (pointerEvent) => {
+      if (wrapperRef.current?.contains(pointerEvent.target)) return;
+      if (dropdownRef.current?.contains(pointerEvent.target)) return;
+      setOpen(false);
+    };
+
+    document.addEventListener("pointerdown", handleOutsidePointer);
+    window.addEventListener("resize", reposition);
+    window.addEventListener("scroll", reposition, true);
+
+    return () => {
+      document.removeEventListener("pointerdown", handleOutsidePointer);
+      window.removeEventListener("resize", reposition);
+      window.removeEventListener("scroll", reposition, true);
+    };
+  }, [showDropdown]);
+
+  const selectCity = (city) => {
+    onSelect(city);
+    setOpen(false);
+    setHighlighted(-1);
+    inputRef.current?.focus();
+  };
+
+  const handleKeyDown = (event) => {
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+
+      if (!showDropdown) {
+        openDropdown();
+        setHighlighted(0);
+        return;
+      }
+
+      setHighlighted(
+        matches.length === 0
+          ? -1
+          : (activeIndex + 1) % matches.length
+      );
+      return;
+    }
+
+    if (event.key === "ArrowUp") {
+      event.preventDefault();
+
+      if (!showDropdown) {
+        openDropdown();
+        setHighlighted(0);
+        return;
+      }
+
+      setHighlighted(
+        matches.length === 0
+          ? -1
+          : (activeIndex - 1 + matches.length) % matches.length
+      );
+      return;
+    }
+
+    if (event.key === "Enter") {
+      if (showDropdown && activeIndex >= 0 && matches[activeIndex]) {
+        event.preventDefault();
+        selectCity(matches[activeIndex]);
+      }
+      return;
+    }
+
+    if (event.key === "Tab") {
+      setOpen(false);
+      setHighlighted(-1);
+      return;
+    }
+
+    if (event.key === "Escape" && showDropdown) {
+      event.preventDefault();
+      setOpen(false);
+      setHighlighted(-1);
+    }
+  };
+
+  return (
+    <div className="search-field" ref={wrapperRef}>
       <span className={`field-icon ${destination ? "destination" : ""}`}>{icon}</span>
       <div>
-        <label>{label}</label>
+        <label htmlFor={id}>{label}</label>
         <input
+          id={id}
+          ref={inputRef}
           value={value}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(event) => {
+            onInputChange(event.target.value);
+            setHighlighted(0);
+            openDropdown();
+          }}
+          onFocus={() => {
+            if (value.trim()) {
+              setHighlighted(0);
+              openDropdown();
+            }
+          }}
+          onKeyDown={handleKeyDown}
           placeholder={placeholder}
+          autoComplete="off"
+          spellCheck={false}
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={showDropdown}
+          aria-controls={showDropdown ? listboxId : undefined}
+          aria-activedescendant={
+            showDropdown && activeIndex >= 0
+              ? `${listboxId}-option-${activeIndex}`
+              : undefined
+          }
         />
       </div>
+
+      {showDropdown &&
+        dropdownStyle &&
+        createPortal(
+          <div
+            ref={dropdownRef}
+            className="city-dropdown"
+            style={{
+              top: dropdownStyle.top,
+              left: dropdownStyle.left,
+              width: dropdownStyle.width,
+            }}
+          >
+            {citiesLoading && cities.length === 0 ? (
+              <div className="city-empty">Loading supported cities...</div>
+            ) : citiesError && cities.length === 0 ? (
+              <div className="city-empty city-empty-error">{citiesError}</div>
+            ) : matches.length === 0 ? (
+              <div className="city-empty">
+                No supported city found. Try another spelling.
+              </div>
+            ) : (
+              <ul
+                id={listboxId}
+                role="listbox"
+                aria-label={`${label} city suggestions`}
+              >
+                {matches.map((city, index) => (
+                  <li
+                    key={`${id}-${city.name}`}
+                    id={`${listboxId}-option-${index}`}
+                    role="option"
+                    aria-selected={index === activeIndex}
+                    className={`city-option ${
+                      index === activeIndex ? "highlighted" : ""
+                    }`}
+                    onClick={() => selectCity(city)}
+                    onMouseEnter={() => setHighlighted(index)}
+                  >
+                    <span className="city-option-name">
+                      <HighlightMatch text={city.name} query={value} />
+                    </span>
+                    <span className="city-option-state">{city.state}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

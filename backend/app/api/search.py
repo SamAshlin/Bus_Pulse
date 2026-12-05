@@ -8,6 +8,7 @@ from fastapi.responses import StreamingResponse
 from app.scrapers.scraper_manager import ScraperManager
 from app.models.bus import BusSearchResponse
 from app.database.mongodb import searches_collection
+from app.city_catalogue import find_city
 
 
 router = APIRouter(
@@ -56,6 +57,38 @@ def validate_search_params(
             status_code=400,
             detail="Destination city is required",
         )
+
+    source = find_city(from_city)
+
+    if source is None:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                f"Unsupported source city: {from_city.strip()}. "
+                "Please choose a city from the suggestions."
+            ),
+        )
+
+    destination = find_city(to_city)
+
+    if destination is None:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                f"Unsupported destination city: {to_city.strip()}. "
+                "Please choose a city from the suggestions."
+            ),
+        )
+
+    if source["name"] == destination["name"]:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "Source and destination cannot be the same city"
+            ),
+        )
+
+    return source["name"], destination["name"]
 
 
 # ================================================================
@@ -114,7 +147,7 @@ async def search_buses(
     # Validate request
     # ============================================================
 
-    validate_search_params(
+    clean_from, clean_to = validate_search_params(
         from_city,
         to_city,
         travel_date,
@@ -127,8 +160,8 @@ async def search_buses(
     try:
 
         buses = await scraper_manager.search(
-            from_city=from_city.strip(),
-            to_city=to_city.strip(),
+            from_city=clean_from,
+            to_city=clean_to,
             travel_date=travel_date,
         )
 
@@ -148,8 +181,8 @@ async def search_buses(
     # ============================================================
 
     log_search(
-        from_city.strip(),
-        to_city.strip(),
+        clean_from,
+        clean_to,
         travel_date,
         len(buses),
     )
@@ -159,8 +192,8 @@ async def search_buses(
     # ============================================================
 
     return BusSearchResponse(
-        from_city=from_city.strip(),
-        to_city=to_city.strip(),
+        from_city=clean_from,
+        to_city=clean_to,
         travel_date=travel_date,
         results=buses,
         total=len(buses),
@@ -185,14 +218,11 @@ async def stream_buses(
       search_error     -> {"message"}
     """
 
-    validate_search_params(
+    clean_from, clean_to = validate_search_params(
         from_city,
         to_city,
         travel_date,
     )
-
-    clean_from = from_city.strip()
-    clean_to = to_city.strip()
 
     async def event_generator():
 
